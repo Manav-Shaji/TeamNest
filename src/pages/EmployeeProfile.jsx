@@ -1,15 +1,37 @@
 import { useState } from "react";
+import { Formik } from "formik";
+import * as Yup from "yup";
+import { useDispatch, useSelector } from "react-redux";
 import { ArrowLeft, Copy, Heart, Pencil } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
-import { useEmployees } from "../context/EmployeeContext";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { employeeUpdated, employeeDeleted } from "../redux/employeeSlice.js";
+import { employeeFavoriteToggled } from "../redux/userSlice.js";
+
+const employeeSchema = Yup.object({
+  name: Yup.string().trim().required("This field is required."),
+  email: Yup.string()
+    .email("Enter a valid email address.")
+    .required("This field is required."),
+  phone: Yup.string().trim().required("This field is required."),
+  jobTitle: Yup.string().trim().required("This field is required."),
+  department: Yup.string().trim().required("This field is required."),
+  location: Yup.string().trim().required("This field is required."),
+  employmentType: Yup.string().required("This field is required."),
+  status: Yup.string().required("This field is required."),
+});
 
 function EmployeeProfile() {
   const { id } = useParams();
-  const { employees, favorites, toggleFavorite, updateEmployee } = useEmployees();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const employees = useSelector((state) => state.employees.employees);
+  const user = useSelector((state) => state.user.currentUser);
+  const favoritesKey = user?.email || "guest";
+  const favorites = useSelector(
+    (state) => state.user.favoritesByUser[favoritesKey] || [],
+  );
   const employee = employees.find((item) => item.id === Number(id));
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState(employee ? { ...employee } : null);
-  const [errors, setErrors] = useState({});
   const [copied, setCopied] = useState(false);
 
   if (!employee) {
@@ -21,31 +43,17 @@ function EmployeeProfile() {
   }
 
   const startEditing = () => {
-    setForm({ ...employee });
-    setErrors({});
     setEditing(true);
   };
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-  };
-
-  const saveEmployee = (event) => {
-    event.preventDefault();
-    const requiredFields = ["name","email","phone","jobTitle","department","location","employmentType","status"];
-    const nextErrors = {};
-    requiredFields.forEach((field) => {
-      if (!form[field].trim()) nextErrors[field] = "This field is required";
-    });
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      nextErrors.email = "Enter a valid email";
-    }
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
-    updateEmployee({ ...form, skills: employee.skills, projects: employee.projects });
+  const saveEmployee = (values) => {
+    dispatch(
+      employeeUpdated({
+        ...values,
+        skills: employee.skills,
+        projects: employee.projects,
+      }),
+    );
     setEditing(false);
   };
 
@@ -56,6 +64,13 @@ function EmployeeProfile() {
   };
 
   const isFavorite = favorites.includes(employee.id);
+  const deleteEmployee = () => {
+    if (!window.confirm(`Delete ${employee.name} from the directory?`)) {
+      return;
+    }
+    dispatch(employeeDeleted(employee.id));
+    navigate("/");
+  };
 
   return (
     <main className="page-shell profile-page">
@@ -74,43 +89,79 @@ function EmployeeProfile() {
             </div>
           </div>
           <div className="profile-actions">
-            <button type="button" className={`icon-action ${isFavorite ? "selected" : ""}`} onClick={() => toggleFavorite(employee.id)}>
+            <button type="button" className={`icon-action ${isFavorite ? "selected" : ""}`} aria-pressed={isFavorite} onClick={() => dispatch(employeeFavoriteToggled(employee.id))}>
               <Heart size={17} fill={isFavorite ? "currentColor" : "none"} />Favorite
             </button>
             <button type="button" className="icon-action" onClick={startEditing}><Pencil size={17} />Edit profile</button>
+            <button type="button" className="icon-action" onClick={deleteEmployee}>Delete employee</button>
           </div>
         </div>
 
         {editing ? (
-          <form className="edit-form" onSubmit={saveEmployee}>
-            <h2>Edit employee profile</h2>
-            <div className="form-grid">
-              {[
-                ["name","Name"],["email","Email"],["phone","Phone"],["jobTitle","Job title"],
-                ["department","Department"],["location","Location"],["employmentType","Employment type"],["status","Status"]
-              ].map(([field, label]) => (
-                <label key={field}>
-                  {label}
-                  {field === "employmentType" ? (
-                    <select name={field} value={form[field]} onChange={handleChange}>
-                      <option>Full Time</option><option>Contract</option><option>Intern</option>
-                    </select>
-                  ) : field === "status" ? (
-                    <select name={field} value={form[field]} onChange={handleChange}>
-                      <option>Active</option><option>On Leave</option><option>Notice Period</option>
-                    </select>
-                  ) : (
-                    <input name={field} value={form[field]} onChange={handleChange} />
-                  )}
-                  {errors[field] && <small className="field-error">{errors[field]}</small>}
-                </label>
-              ))}
-            </div>
-            <div className="form-actions">
-              <button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button>
-              <button type="submit" className="primary-button">Save changes</button>
-            </div>
-          </form>
+          <Formik
+            key={employee.id}
+            initialValues={employee}
+            validationSchema={employeeSchema}
+            onSubmit={saveEmployee}
+          >
+            {({
+              values,
+              errors,
+              touched,
+              handleChange,
+              handleBlur,
+              handleSubmit,
+            }) => (
+              <form className="edit-form" noValidate onSubmit={handleSubmit}>
+                <h2>Edit employee profile</h2>
+                <div className="form-grid">
+                  {[
+                    ["name", "Name"], ["email", "Email"], ["phone", "Phone"], ["jobTitle", "Job title"],
+                    ["department", "Department"], ["location", "Location"], ["employmentType", "Employment type"], ["status", "Status"],
+                  ].map(([field, label]) => (
+                    <label key={field}>
+                      {label}
+                      {field === "employmentType" ? (
+                        <select
+                          name={field}
+                          value={values[field]}
+                          onChange={handleChange}
+                          onBlur={handleBlur}
+                        >
+                          <option>Full Time</option><option>Contract</option><option>Intern</option>
+                        </select>
+                      ) : field === "status" ? (
+                        <select
+                          name={field}
+                          value={values[field]}
+                          onChange={handleChange}
+                          onBlur={handleBlur}
+                        >
+                          <option>Active</option><option>On Leave</option><option>Notice Period</option>
+                        </select>
+                      ) : (
+                        <input
+                          name={field}
+                          type={field === "email" ? "email" : "text"}
+                          value={values[field]}
+                          onChange={handleChange}
+                          onBlur={handleBlur}
+                          aria-invalid={touched[field] && Boolean(errors[field])}
+                        />
+                      )}
+                      {touched[field] && errors[field] && (
+                        <small className="field-error">{errors[field]}</small>
+                      )}
+                    </label>
+                  ))}
+                </div>
+                <div className="form-actions">
+                  <button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button>
+                  <button type="submit" className="primary-button">Save changes</button>
+                </div>
+              </form>
+            )}
+          </Formik>
         ) : (
           <div className="profile-details">
             <div className="detail-section">

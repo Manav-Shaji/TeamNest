@@ -1,9 +1,13 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Formik } from "formik";
+import * as Yup from "yup";
+import { useDispatch, useSelector } from "react-redux";
 import { Grid2X2, Plus, Search, TableProperties, X } from "lucide-react";
 import Dashboard from "../components/Dashboard";
 import EmployeeCard from "../components/EmployeeCard";
 import EmployeeTable from "../components/EmployeeTable";
-import { useEmployees } from "../context/EmployeeContext";
+import { employeeAdded } from "../redux/employeeSlice.js";
+import { employeeFavoriteToggled } from "../redux/userSlice.js";
 
 const emptyFilters = {
   department: "",
@@ -14,8 +18,37 @@ const emptyFilters = {
   recent: false,
 };
 
+const employeeValues = {
+  name: "",
+  email: "",
+  phone: "",
+  jobTitle: "",
+  department: "Engineering",
+  location: "",
+  workMode: "Office",
+  employmentType: "Full Time",
+  status: "Active",
+};
+
+const employeeSchema = Yup.object({
+  name: Yup.string().trim().required("Name is required."),
+  email: Yup.string()
+    .email("Enter a valid email address.")
+    .required("Email is required."),
+  phone: Yup.string().trim().required("Phone is required."),
+  jobTitle: Yup.string().trim().required("Job title is required."),
+  department: Yup.string().trim().required("Department is required."),
+  location: Yup.string().trim().required("Location is required."),
+});
+
 function Home({ favoritesOnly = false }) {
-  const { employees, favorites, toggleFavorite, addEmployee } = useEmployees();
+  const dispatch = useDispatch();
+  const employees = useSelector((state) => state.employees.employees);
+  const user = useSelector((state) => state.user.currentUser);
+  const favoritesKey = user?.email || "guest";
+  const favorites = useSelector(
+    (state) => state.user.favoritesByUser[favoritesKey] || [],
+  );
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [filters, setFilters] = useState(emptyFilters);
@@ -24,12 +57,9 @@ function Home({ favoritesOnly = false }) {
   const [view, setView] = useState("cards");
   const [visibleCount, setVisibleCount] = useState(12);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newEmployee, setNewEmployee] = useState({
-    name: "", email: "", phone: "", jobTitle: "", department: "Engineering",
-    location: "", workMode: "Office", employmentType: "Full Time", status: "Active",
-  });
   const addModalRef = useRef(null);
   const addEmployeeButtonRef = useRef(null);
+  const toggleFavorite = (id) => dispatch(employeeFavoriteToggled(id));
 
   useEffect(() => {
     if (!showAddForm) return undefined;
@@ -123,24 +153,16 @@ function Home({ favoritesOnly = false }) {
     setVisibleCount(12);
   };
 
-  const handleAddChange = (event) => {
-    const { name, value } = event.target;
-    setNewEmployee((current) => ({ ...current, [name]: value }));
-  };
-
-  const handleAddSubmit = (event) => {
-    event.preventDefault();
-    if (!newEmployee.name.trim() || !newEmployee.email.trim()) return;
-    addEmployee({
-      ...newEmployee,
-      id: Math.max(...employees.map((employee) => employee.id)) + 1,
+  const handleAddSubmit = (values) => {
+    dispatch(employeeAdded({
+      ...values,
       joiningDate: new Date().toISOString().slice(0, 10),
       manager: "Unassigned",
       skills: [],
       projects: [],
       image: "https://randomuser.me/api/portraits/lego/1.jpg",
       rating: 0,
-    });
+    }));
     setShowAddForm(false);
   };
 
@@ -269,27 +291,53 @@ function Home({ favoritesOnly = false }) {
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setShowAddForm(false);
         }}>
-          <form
-            ref={addModalRef}
-            className="add-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-employee-title"
-            onSubmit={handleAddSubmit}>
-            <h2 id="add-employee-title">Add new employee</h2>
-            <div className="form-grid">
-              {["name","email","phone","jobTitle","department","location"].map((field) => (
-                <label key={field}>
-                  {field === "jobTitle" ? "Job title" : field.charAt(0).toUpperCase() + field.slice(1)}
-                  <input name={field} value={newEmployee[field]} onChange={handleAddChange} required />
-                </label>
-              ))}
-            </div>
-            <div className="form-actions">
-              <button type="button" className="secondary-button" onClick={() => setShowAddForm(false)}>Cancel</button>
-              <button type="submit" className="primary-button">Add employee</button>
-            </div>
-          </form>
+          <Formik
+            initialValues={employeeValues}
+            validationSchema={employeeSchema}
+            onSubmit={handleAddSubmit}
+          >
+            {({
+              values,
+              errors,
+              touched,
+              handleChange,
+              handleBlur,
+              handleSubmit,
+            }) => (
+              <form
+                ref={addModalRef}
+                className="add-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="add-employee-title"
+                noValidate
+                onSubmit={handleSubmit}>
+                <h2 id="add-employee-title">Add new employee</h2>
+                <div className="form-grid">
+                  {["name", "email", "phone", "jobTitle", "department", "location"].map((field) => (
+                    <label key={field}>
+                      {field === "jobTitle" ? "Job title" : field.charAt(0).toUpperCase() + field.slice(1)}
+                      <input
+                        name={field}
+                        type={field === "email" ? "email" : "text"}
+                        value={values[field]}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        aria-invalid={touched[field] && Boolean(errors[field])}
+                      />
+                      {touched[field] && errors[field] && (
+                        <small className="field-error">{errors[field]}</small>
+                      )}
+                    </label>
+                  ))}
+                </div>
+                <div className="form-actions">
+                  <button type="button" className="secondary-button" onClick={() => setShowAddForm(false)}>Cancel</button>
+                  <button type="submit" className="primary-button">Add employee</button>
+                </div>
+              </form>
+            )}
+          </Formik>
         </div>
       )}
     </main>
