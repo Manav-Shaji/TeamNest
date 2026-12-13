@@ -4,6 +4,7 @@ import * as Yup from "yup";
 import { useDispatch, useSelector } from "react-redux";
 import { ArrowLeft, Copy, Heart, Pencil } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
 import { employeeUpdated, employeeDeleted } from "../redux/employeeSlice.js";
 import { employeeFavoriteToggled } from "../redux/userSlice.js";
 
@@ -55,6 +56,7 @@ function EmployeeProfile() {
       }),
     );
     setEditing(false);
+    toast.success("Employee details updated.");
   };
 
   const copyEmail = async () => {
@@ -64,11 +66,21 @@ function EmployeeProfile() {
   };
 
   const isFavorite = favorites.includes(employee.id);
+  const toggleFavorite = () => {
+    dispatch(employeeFavoriteToggled(employee.id));
+    if (isFavorite) {
+      toast.info("Employee removed from favorites.");
+    } else {
+      toast.success("Employee added to favorites.");
+    }
+  };
+
   const deleteEmployee = () => {
     if (!window.confirm(`Delete ${employee.name} from the directory?`)) {
       return;
     }
     dispatch(employeeDeleted(employee.id));
+    toast.success("Employee deleted.");
     navigate("/");
   };
 
@@ -89,7 +101,7 @@ function EmployeeProfile() {
             </div>
           </div>
           <div className="profile-actions">
-            <button type="button" className={`icon-action ${isFavorite ? "selected" : ""}`} aria-pressed={isFavorite} onClick={() => dispatch(employeeFavoriteToggled(employee.id))}>
+            <button type="button" className={`icon-action ${isFavorite ? "selected" : ""}`} aria-pressed={isFavorite} onClick={toggleFavorite}>
               <Heart size={17} fill={isFavorite ? "currentColor" : "none"} />Favorite
             </button>
             <button type="button" className="icon-action" onClick={startEditing}><Pencil size={17} />Edit profile</button>

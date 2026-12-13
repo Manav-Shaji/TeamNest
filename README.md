@@ -31,3 +31,5 @@ npm run build
 - Simulated add employee form
 - Copy email action
 - Responsive mobile, tablet, and desktop layout
+
+> Demo only: account information stored in this browser is not real security and must not be used for real accounts.

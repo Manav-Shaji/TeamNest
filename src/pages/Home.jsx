@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import { Grid2X2, Plus, Search, TableProperties, X } from "lucide-react";
 import Dashboard from "../components/Dashboard";
 import EmployeeCard from "../components/EmployeeCard";
@@ -59,7 +60,15 @@ function Home({ favoritesOnly = false }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const addModalRef = useRef(null);
   const addEmployeeButtonRef = useRef(null);
-  const toggleFavorite = (id) => dispatch(employeeFavoriteToggled(id));
+  const toggleFavorite = (id) => {
+    const isFavorite = favorites.includes(id);
+    dispatch(employeeFavoriteToggled(id));
+    if (isFavorite) {
+      toast.info("Employee removed from favorites.");
+    } else {
+      toast.success("Employee added to favorites.");
+    }
+  };
 
   useEffect(() => {
     if (!showAddForm) return undefined;

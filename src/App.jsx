@@ -1,10 +1,13 @@
 import { Route, Routes } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { ToastContainer } from "react-toastify";
 import Navbar from "./components/Navbar";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import Home from "./pages/Home";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
+import NotFound from "./pages/NotFound";
+import Footer from "./components/Footer";
 
 function App() {
   const user = useSelector((state) => state.user.currentUser);
@@ -15,6 +18,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <ToastContainer position="top-right" autoClose={2000} />
       <Navbar favoriteCount={favorites.length} />
       <div className="app-content">
         <Routes>
@@ -24,7 +28,9 @@ function App() {
           <Route path="/login" element={<Auth />} />
           <Route path="/register" element={<Auth />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
+        <Footer />
       </div>
     </div>
   );
