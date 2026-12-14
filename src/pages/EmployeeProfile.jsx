@@ -31,7 +31,7 @@ function EmployeeProfile() {
   const favorites = useSelector(
     (state) => state.user.favoritesByUser[favoritesKey] || [],
   );
-  const employee = employees.find((item) => item.id === Number(id));
+  const employee = employees.find((employeeRecord) => employeeRecord.id === Number(id));
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -130,28 +130,37 @@ function EmployeeProfile() {
                   {[
                     ["name", "Name"], ["email", "Email"], ["phone", "Phone"], ["jobTitle", "Job title"],
                     ["department", "Department"], ["location", "Location"], ["employmentType", "Employment type"], ["status", "Status"],
-                  ].map(([field, label]) => (
-                    <label key={field}>
-                      {label}
-                      {field === "employmentType" ? (
+                  ].map(([field, label]) => {
+                    let fieldControl;
+
+                    if (field === "employmentType") {
+                      fieldControl = (
                         <select
                           name={field}
                           value={values[field]}
                           onChange={handleChange}
                           onBlur={handleBlur}
                         >
-                          <option>Full Time</option><option>Contract</option><option>Intern</option>
+                          <option>Full Time</option>
+                          <option>Contract</option>
+                          <option>Intern</option>
                         </select>
-                      ) : field === "status" ? (
+                      );
+                    } else if (field === "status") {
+                      fieldControl = (
                         <select
                           name={field}
                           value={values[field]}
                           onChange={handleChange}
                           onBlur={handleBlur}
                         >
-                          <option>Active</option><option>On Leave</option><option>Notice Period</option>
+                          <option>Active</option>
+                          <option>On Leave</option>
+                          <option>Notice Period</option>
                         </select>
-                      ) : (
+                      );
+                    } else {
+                      fieldControl = (
                         <input
                           name={field}
                           type={field === "email" ? "email" : "text"}
@@ -160,12 +169,19 @@ function EmployeeProfile() {
                           onBlur={handleBlur}
                           aria-invalid={touched[field] && Boolean(errors[field])}
                         />
-                      )}
-                      {touched[field] && errors[field] && (
-                        <small className="field-error">{errors[field]}</small>
-                      )}
-                    </label>
-                  ))}
+                      );
+                    }
+
+                    return (
+                      <label key={field}>
+                        {label}
+                        {fieldControl}
+                        {touched[field] && errors[field] && (
+                          <small className="field-error">{errors[field]}</small>
+                        )}
+                      </label>
+                    );
+                  })}
                 </div>
                 <div className="form-actions">
                   <button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button>

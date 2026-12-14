@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import { useDispatch, useSelector } from "react-redux";
@@ -104,46 +104,92 @@ function Home({ favoritesOnly = false }) {
     };
   }, [showAddForm]);
 
-  const filterOptions = (field) =>
-    [...new Set(employees.map((employee) => employee[field]))].sort();
+  const filterOptions = (filterField) =>
+    [...new Set(employees.map((employee) => employee[filterField]))].sort();
 
-  const filteredEmployees = useMemo(() => {
-    const query = deferredSearch.toLowerCase().trim();
-    const recentCutoff = new Date();
-    recentCutoff.setFullYear(recentCutoff.getFullYear() - 1);
+  const searchQuery = deferredSearch.toLowerCase().trim();
+  const recentCutoff = new Date();
+  recentCutoff.setFullYear(recentCutoff.getFullYear() - 1);
+  let filteredEmployees = employees;
 
-    const result = employees.filter((employee) => {
-      const matchesSearch =
-        !query ||
-        employee.name.toLowerCase().includes(query) ||
-        employee.jobTitle.toLowerCase().includes(query) ||
-        employee.email.toLowerCase().includes(query) ||
-        employee.skills.some((skill) => skill.toLowerCase().includes(query));
-      const matchesFilters =
-        (!filters.department || employee.department === filters.department) &&
-        (!filters.location || employee.location === filters.location) &&
-        (!filters.employmentType || employee.employmentType === filters.employmentType) &&
-        (!filters.status || employee.status === filters.status) &&
-        (!filters.workMode || employee.workMode === filters.workMode);
-      const matchesFavorites = !favoritesOnly || favorites.includes(employee.id);
-      const matchesRecent = !filters.recent ||
-        new Date(employee.joiningDate) >= recentCutoff;
-      return matchesSearch && matchesFilters && matchesFavorites && matchesRecent;
-    });
+  if (searchQuery) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) =>
+        employee.name.toLowerCase().includes(searchQuery) ||
+        employee.jobTitle.toLowerCase().includes(searchQuery) ||
+        employee.email.toLowerCase().includes(searchQuery) ||
+        employee.skills.some((skill) => skill.toLowerCase().includes(searchQuery)),
+    );
+  }
+  if (filters.department) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) => employee.department === filters.department,
+    );
+  }
+  if (filters.location) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) => employee.location === filters.location,
+    );
+  }
+  if (filters.employmentType) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) => employee.employmentType === filters.employmentType,
+    );
+  }
+  if (filters.status) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) => employee.status === filters.status,
+    );
+  }
+  if (filters.workMode) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) => employee.workMode === filters.workMode,
+    );
+  }
+  if (favoritesOnly) {
+    filteredEmployees = filteredEmployees.filter((employee) =>
+      favorites.includes(employee.id),
+    );
+  }
+  if (filters.recent) {
+    filteredEmployees = filteredEmployees.filter(
+      (employee) => new Date(employee.joiningDate) >= recentCutoff,
+    );
+  }
 
-    return [...result].sort((first, second) => {
-      const firstValue = String(first[sortBy]).toLowerCase();
-      const secondValue = String(second[sortBy]).toLowerCase();
-      if (firstValue < secondValue) return sortDirection === "asc" ? -1 : 1;
-      if (firstValue > secondValue) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [employees, favorites, favoritesOnly, filters, deferredSearch, sortBy, sortDirection]);
+  const sortDirectionMultiplier = sortDirection === "asc" ? 1 : -1;
+  filteredEmployees = [...filteredEmployees].sort((firstEmployee, secondEmployee) => {
+    let firstValue;
+    let secondValue;
 
-  const activeFilters = Object.entries(filters).filter(([key, value]) => {
-    if (key === "recent") return value;
-    return Boolean(value);
+    switch (sortBy) {
+      case "joiningDate":
+        firstValue = firstEmployee.joiningDate;
+        secondValue = secondEmployee.joiningDate;
+        break;
+      case "jobTitle":
+        firstValue = firstEmployee.jobTitle;
+        secondValue = secondEmployee.jobTitle;
+        break;
+      case "department":
+        firstValue = firstEmployee.department;
+        secondValue = secondEmployee.department;
+        break;
+      default:
+        firstValue = firstEmployee.name;
+        secondValue = secondEmployee.name;
+    }
+
+    firstValue = String(firstValue).toLowerCase();
+    secondValue = String(secondValue).toLowerCase();
+    if (firstValue < secondValue) return -sortDirectionMultiplier;
+    if (firstValue > secondValue) return sortDirectionMultiplier;
+    return 0;
   });
+
+  const activeFilters = Object.keys(filters).filter((filterName) =>
+    filters[filterName],
+  );
 
   const resetAll = () => {
     setSearch("");

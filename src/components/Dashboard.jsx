@@ -5,8 +5,11 @@ function Dashboard({ employees, favoriteCount }) {
   const departmentCounts = [...departments].map((department) => ({
     department,
     count: employees.filter((employee) => employee.department === department).length,
-  })).sort((first, second) => second.count - first.count);
-  const maximumDepartmentCount = Math.max(...departmentCounts.map((item) => item.count), 1);
+  })).sort((firstDepartment, secondDepartment) => secondDepartment.count - firstDepartment.count);
+  const maximumDepartmentCount = Math.max(
+    ...departmentCounts.map((departmentSummary) => departmentSummary.count),
+    1,
+  );
   const cards = [
     { label: "Employees", value: employees.length, detail: "All records" },
     { label: "Departments", value: departments.size, detail: "Company-wide" },

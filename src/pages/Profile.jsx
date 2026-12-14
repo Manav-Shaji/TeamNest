@@ -8,7 +8,7 @@ function Profile() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const employee = employees.find(
-    (item) => item.email.toLowerCase() === user?.email,
+    (directoryEmployee) => directoryEmployee.email.toLowerCase() === user?.email,
   );
 
   if (!user) {
