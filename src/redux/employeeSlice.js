@@ -1,57 +1,15 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { initialEmployees } from "../data/employees";
 
-function isValidEmployee(employee) {
-  return (
-    employee !== null &&
-    typeof employee === "object" &&
-    !Array.isArray(employee) &&
-    Number.isSafeInteger(employee.id) &&
-    [
-      "name",
-      "email",
-      "phone",
-      "jobTitle",
-      "department",
-      "location",
-      "workMode",
-      "employmentType",
-      "status",
-      "joiningDate",
-      "manager",
-      "image",
-    ].every((field) => typeof employee[field] === "string") &&
-    Array.isArray(employee.skills) &&
-    employee.skills.every((skill) => typeof skill === "string") &&
-    Array.isArray(employee.projects) &&
-    employee.projects.every((project) => typeof project === "string") &&
-    Number.isFinite(employee.rating)
-  );
-}
-
-function readList(key, fallback, isValidItem) {
+function readList(key, fallback) {
   try {
     const savedItems = localStorage.getItem(key);
-    const items = savedItems ? JSON.parse(savedItems) : fallback;
-    if (!Array.isArray(items)) {
-      throw new TypeError(`Saved ${key} data must be a list.`);
-    }
-    const validItems = items.filter(isValidItem);
-    if (validItems.length !== items.length) {
-      console.warn(`Some invalid TeamNest ${key} items were ignored.`);
-    }
-    return validItems;
-  } catch (error) {
-    console.error(`Could not read TeamNest ${key} data.`, error);
+    return JSON.parse(savedItems) || fallback;
+  } catch {
     return fallback;
   }
 }
-
-const employees = readList(
-  "teamnestEmployees",
-  initialEmployees,
-  isValidEmployee,
-);
+const employees = readList("teamnestEmployees", initialEmployees);
 const employeeSlice = createSlice({
   name: "employees",
   initialState: {

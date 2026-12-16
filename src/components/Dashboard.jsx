@@ -1,18 +1,25 @@
 function Dashboard({ employees, favoriteCount }) {
-  const departments = new Set(employees.map((employee) => employee.department));
+  const departments = [];
+  for (const employee of employees) {
+    if (!departments.includes(employee.department)) {
+      departments.push(employee.department);
+    }
+  }
   const activeCount = employees.filter((employee) => employee.status === "Active").length;
   const remoteCount = employees.filter((employee) => employee.workMode === "Remote").length;
-  const departmentCounts = [...departments].map((department) => ({
-    department,
-    count: employees.filter((employee) => employee.department === department).length,
-  })).sort((firstDepartment, secondDepartment) => secondDepartment.count - firstDepartment.count);
+  const departmentCounts = departments
+    .map((department) => ({
+      department,
+      count: employees.filter((employee) => employee.department === department).length,
+    }))
+    .sort((firstDepartment, secondDepartment) => secondDepartment.count - firstDepartment.count);
   const maximumDepartmentCount = Math.max(
     ...departmentCounts.map((departmentSummary) => departmentSummary.count),
     1,
   );
   const cards = [
     { label: "Employees", value: employees.length, detail: "All records" },
-    { label: "Departments", value: departments.size, detail: "Company-wide" },
+    { label: "Departments", value: departments.length, detail: "Company-wide" },
     { label: "Active", value: activeCount, detail: "Currently employed" },
     { label: "Remote", value: remoteCount, detail: "Work from anywhere" },
     { label: "Favorites", value: favoriteCount, detail: "Saved profiles" },
@@ -37,7 +44,7 @@ function Dashboard({ employees, favoriteCount }) {
             <p>Team overview</p>
             <h2>Employees by department</h2>
           </div>
-          <span>{departments.size} departments</span>
+          <span>{departments.length} departments</span>
         </div>
         <div className="department-bars">
           {departmentCounts.map(({ department, count }) => (

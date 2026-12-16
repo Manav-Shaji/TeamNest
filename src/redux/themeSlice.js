@@ -1,13 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 function getInitialTheme() {
-  try {
-    const savedTheme = localStorage.getItem("teamnestTheme");
-    return savedTheme === "dark" ? "dark" : "light";
-  } catch (error) {
-    console.error("Could not read the saved TeamNest theme.", error);
-    return "light";
+  if (localStorage.getItem("teamnestTheme") === "dark") {
+    return "dark";
   }
+  return "light";
 }
 
 const themeSlice = createSlice({
