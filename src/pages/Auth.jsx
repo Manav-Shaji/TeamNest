@@ -31,8 +31,22 @@ function Auth() {
         setMessage("An account already uses this email.");
         return;
       }
-      dispatch(userRegistered({ name, email, password }));
-      dispatch(userLoggedIn({ name, email }));
+      const account = {
+        name,
+        email,
+        password,
+        role: users.length === 0 ? "admin" : "user",
+        status: "Active",
+      };
+      dispatch(userRegistered(account));
+      dispatch(
+        userLoggedIn({
+          name: account.name,
+          email: account.email,
+          role: account.role,
+          status: account.status,
+        }),
+      );
       navigate("/profile");
       return;
     }
@@ -44,7 +58,18 @@ function Auth() {
       setMessage("Email or password is incorrect.");
       return;
     }
-    dispatch(userLoggedIn({ name: account.name, email: account.email }));
+    if (account.status === "Inactive") {
+      setMessage("This account is inactive.");
+      return;
+    }
+    dispatch(
+      userLoggedIn({
+        name: account.name,
+        email: account.email,
+        role: account.role,
+        status: account.status,
+      }),
+    );
     navigate("/profile");
   };
 

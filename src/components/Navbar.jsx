@@ -1,4 +1,11 @@
-import { Heart, LayoutGrid, Moon, Sun, Users } from "lucide-react";
+import {
+  Heart,
+  LayoutGrid,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Users,
+} from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { toggleTheme } from "../redux/themeSlice.js";
@@ -37,6 +44,12 @@ function Navbar({ favoriteCount }) {
             {user ? (
               <>
                 <NavLink to="/profile">My account</NavLink>
+                {user.role === "admin" && (
+                  <NavLink to="/admin/accounts">
+                    <ShieldCheck size={16} />
+                    Account management
+                  </NavLink>
+                )}
                 <button className="secondary-button" type="button" onClick={handleLogout}>Sign out</button>
               </>
             ) : (
