@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { ToastContainer } from "react-toastify";
 import Navbar from "./components/Navbar";
@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import Footer from "./components/Footer";
+import AccountManagement from "./Admin/AccountManagement.jsx";
 
 function App() {
   const user = useSelector((state) => state.user.currentUser);
@@ -28,6 +29,26 @@ function App() {
           <Route path="/login" element={<Auth />} />
           <Route path="/register" element={<Auth />} />
           <Route path="/profile" element={<Profile />} />
+          <Route
+            path="/admin/accounts"
+            element={
+              user?.role === "admin" ? (
+                <AccountManagement />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              user?.role === "admin" ? (
+                <Navigate to="/admin/accounts" replace />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Footer />

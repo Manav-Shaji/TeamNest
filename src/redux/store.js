@@ -20,9 +20,15 @@ const savedState = loadFromStorage(USER_STORAGE_KEY, {
   users: [],
   favoritesByUser: {},
 });
-const savedUsers = savedState.users || [];
+const savedUsers = (savedState.users || []).map((user) => ({
+  ...user,
+  role: user.role || "user",
+  status: user.status || "Active",
+}));
 const savedEmail = localStorage.getItem(SESSION_STORAGE_KEY);
-const account = savedUsers.find((user) => user.email === savedEmail);
+const account = savedUsers.find(
+  (user) => user.email === savedEmail && user.status !== "Inactive",
+);
 const savedEmployees = loadFromStorage(EMPLOYEE_STORAGE_KEY, []);
 const employeeIds = [];
 for (const employee of initialEmployees) employeeIds.push(employee.id);
@@ -50,7 +56,14 @@ if (!favoritesByUser.guest) {
 }
 const initialUserState = {
   users: savedUsers,
-  currentUser: account ? { name: account.name, email: account.email } : null,
+  currentUser: account
+    ? {
+        name: account.name,
+        email: account.email,
+        role: account.role,
+        status: account.status,
+      }
+    : null,
   favoritesByUser,
 };
 const store = configureStore({
