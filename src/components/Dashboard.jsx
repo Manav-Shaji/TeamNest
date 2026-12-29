@@ -1,3 +1,5 @@
+import { Building2, Heart, UserRoundCheck, Users, Wifi } from "lucide-react";
+
 function Dashboard({ employees, favoriteCount }) {
   const departments = [];
   for (const employee of employees) {
@@ -18,18 +20,19 @@ function Dashboard({ employees, favoriteCount }) {
     1,
   );
   const cards = [
-    { label: "Employees", value: employees.length, detail: "All records" },
-    { label: "Departments", value: departments.length, detail: "Company-wide" },
-    { label: "Active", value: activeCount, detail: "Currently employed" },
-    { label: "Remote", value: remoteCount, detail: "Work from anywhere" },
-    { label: "Favorites", value: favoriteCount, detail: "Saved profiles" },
+    { label: "Employees", value: employees.length, detail: "All records", icon: Users },
+    { label: "Departments", value: departments.length, detail: "Company-wide", icon: Building2 },
+    { label: "Active", value: activeCount, detail: "Currently employed", icon: UserRoundCheck },
+    { label: "Remote", value: remoteCount, detail: "Work from anywhere", icon: Wifi },
+    { label: "Favorites", value: favoriteCount, detail: "Saved profiles", icon: Heart },
   ];
 
   return (
     <section className="dashboard-section" aria-label="Employee summary">
       <div className="dashboard-grid">
-        {cards.map(({ label, value, detail }) => (
-          <article className="stat-card" key={label}>
+        {cards.map(({ label, value, detail, icon: Icon }) => (
+          <article className="stat-card card" key={label}>
+            <span className="team-stat-icon"><Icon size={18} aria-hidden="true" /></span>
             <div>
               <span>{label}</span>
               <strong>{value}</strong>
@@ -38,7 +41,7 @@ function Dashboard({ employees, favoriteCount }) {
           </article>
         ))}
       </div>
-      <div className="department-chart">
+      <div className="department-chart card">
         <div className="chart-heading">
           <div>
             <p>Team overview</p>
@@ -50,8 +53,8 @@ function Dashboard({ employees, favoriteCount }) {
           {departmentCounts.map(({ department, count }) => (
             <div className="department-bar-row" key={department}>
               <span>{department}</span>
-              <div className="department-track" aria-label={`${department}: ${count} employees`}>
-                <span style={{ width: `${(count / maximumDepartmentCount) * 100}%` }} />
+              <div className="department-track progress" role="progressbar" aria-label={`${department}: ${count} employees`} aria-valuenow={count} aria-valuemin={0} aria-valuemax={maximumDepartmentCount}>
+                <span className="progress-bar" style={{ width: `${(count / maximumDepartmentCount) * 100}%` }} />
               </div>
               <strong>{count}</strong>
             </div>

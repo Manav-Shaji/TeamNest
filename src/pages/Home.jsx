@@ -1,12 +1,13 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react";
-import { Formik } from "formik";
-import * as Yup from "yup";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { Grid2X2, Plus, Search, TableProperties, X } from "lucide-react";
+import { BookOpenCheck, Grid2X2, Plus, Search, SlidersHorizontal, TableProperties, Users, X } from "lucide-react";
 import Dashboard from "../components/Dashboard";
 import EmployeeCard from "../components/EmployeeCard";
 import EmployeeTable from "../components/EmployeeTable";
+import AddEmployeeForm from "../components/AddEmployeeForm.jsx";
+import DirectoryFilters from "../components/DirectoryFilters.jsx";
+import { filterEmployees, sortEmployees } from "../utils/employeeDirectory.js";
 import { employeeAdded } from "../redux/employeeSlice.js";
 import { employeeFavoriteToggled } from "../redux/userSlice.js";
 
@@ -19,28 +20,6 @@ const emptyFilters = {
   recent: false,
 };
 
-const employeeValues = {
-  name: "",
-  email: "",
-  phone: "",
-  jobTitle: "",
-  department: "Engineering",
-  location: "",
-  workMode: "Office",
-  employmentType: "Full Time",
-  status: "Active",
-};
-
-const employeeSchema = Yup.object({
-  name: Yup.string().trim().required("Name is required."),
-  email: Yup.string()
-    .email("Enter a valid email address.")
-    .required("Email is required."),
-  phone: Yup.string().trim().required("Phone is required."),
-  jobTitle: Yup.string().trim().required("Job title is required."),
-  department: Yup.string().trim().required("Department is required."),
-  location: Yup.string().trim().required("Location is required."),
-});
 
 function Home({ favoritesOnly = false }) {
   const dispatch = useDispatch();
@@ -51,11 +30,11 @@ function Home({ favoritesOnly = false }) {
     (state) => state.user.favoritesByUser[favoritesKey] || [],
   );
   const [search, setSearch] = useState("");
-  const deferredSearch = useDeferredValue(search);
   const [filters, setFilters] = useState(emptyFilters);
   const [sortBy, setSortBy] = useState("name");
   const [sortDirection, setSortDirection] = useState("asc");
   const [view, setView] = useState("cards");
+  const [showFilters, setShowFilters] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
   const [showAddForm, setShowAddForm] = useState(false);
   const addModalRef = useRef(null);
@@ -70,6 +49,7 @@ function Home({ favoritesOnly = false }) {
     }
   };
 
+  // Keep keyboard focus inside the existing add-employee dialog.
   useEffect(() => {
     if (!showAddForm) return undefined;
 
@@ -104,88 +84,10 @@ function Home({ favoritesOnly = false }) {
     };
   }, [showAddForm]);
 
-  const filterOptions = (filterField) =>
-    [...new Set(employees.map((employee) => employee[filterField]))].sort();
-
-  const searchQuery = deferredSearch.toLowerCase().trim();
-  const recentCutoff = new Date();
-  recentCutoff.setFullYear(recentCutoff.getFullYear() - 1);
-  let filteredEmployees = employees;
-
-  if (searchQuery) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) =>
-        employee.name.toLowerCase().includes(searchQuery) ||
-        employee.jobTitle.toLowerCase().includes(searchQuery) ||
-        employee.email.toLowerCase().includes(searchQuery) ||
-        employee.skills.some((skill) => skill.toLowerCase().includes(searchQuery)),
-    );
-  }
-  if (filters.department) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) => employee.department === filters.department,
-    );
-  }
-  if (filters.location) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) => employee.location === filters.location,
-    );
-  }
-  if (filters.employmentType) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) => employee.employmentType === filters.employmentType,
-    );
-  }
-  if (filters.status) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) => employee.status === filters.status,
-    );
-  }
-  if (filters.workMode) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) => employee.workMode === filters.workMode,
-    );
-  }
-  if (favoritesOnly) {
-    filteredEmployees = filteredEmployees.filter((employee) =>
-      favorites.includes(employee.id),
-    );
-  }
-  if (filters.recent) {
-    filteredEmployees = filteredEmployees.filter(
-      (employee) => new Date(employee.joiningDate) >= recentCutoff,
-    );
-  }
-
-  const sortDirectionMultiplier = sortDirection === "asc" ? 1 : -1;
-  filteredEmployees = [...filteredEmployees].sort((firstEmployee, secondEmployee) => {
-    let firstValue;
-    let secondValue;
-
-    switch (sortBy) {
-      case "joiningDate":
-        firstValue = firstEmployee.joiningDate;
-        secondValue = secondEmployee.joiningDate;
-        break;
-      case "jobTitle":
-        firstValue = firstEmployee.jobTitle;
-        secondValue = secondEmployee.jobTitle;
-        break;
-      case "department":
-        firstValue = firstEmployee.department;
-        secondValue = secondEmployee.department;
-        break;
-      default:
-        firstValue = firstEmployee.name;
-        secondValue = secondEmployee.name;
-    }
-
-    firstValue = String(firstValue).toLowerCase();
-    secondValue = String(secondValue).toLowerCase();
-    if (firstValue < secondValue) return -sortDirectionMultiplier;
-    if (firstValue > secondValue) return sortDirectionMultiplier;
-    return 0;
-  });
+  const matchingEmployees = filterEmployees(
+    employees, search, filters, favoritesOnly, favorites,
+  );
+  const filteredEmployees = sortEmployees(matchingEmployees, sortBy, sortDirection);
 
   const activeFilters = Object.keys(filters).filter((filterName) =>
     filters[filterName],
@@ -209,6 +111,7 @@ function Home({ favoritesOnly = false }) {
   };
 
   const handleAddSubmit = (values) => {
+    if (user?.role !== "admin") return;
     dispatch(employeeAdded({
       ...values,
       joiningDate: new Date().toISOString().slice(0, 10),
@@ -225,18 +128,27 @@ function Home({ favoritesOnly = false }) {
 
   return (
     <main className="page-shell">
-      <Dashboard employees={employees} favoriteCount={favorites.length} />
+      <section className="team-welcome-banner">
+        <div><span className="team-welcome-kicker"><Users size={16} aria-hidden="true" /> PEOPLE WORKSPACE</span>
+          <h1>{favoritesOnly ? "Your saved colleagues." : "People make the difference."}</h1>
+          <p>{favoritesOnly ? "Quickly reconnect with the colleagues you have bookmarked." : "Find teammates, discover skills and stay connected across your organization."}</p>
+        </div>
+        <div className="team-banner-mark" aria-hidden="true"><BookOpenCheck size={50} /></div>
+      </section>
+      {!favoritesOnly && <Dashboard employees={employees} favoriteCount={favorites.length} />}
       <section className="directory-heading">
         <div>
           <p className="section-eyebrow">{favoritesOnly ? "Saved team" : "People directory"}</p>
           <div className="directory-title-row">
-            <h1>{favoritesOnly ? "Favorite employees" : "Employee directory"}</h1>
+            <h2>{favoritesOnly ? "Favorite employees" : "Employee directory"}</h2>
             <span className="employee-count">{filteredEmployees.length} employees</span>
           </div>
         </div>
-        <button ref={addEmployeeButtonRef} type="button" className="primary-button" onClick={() => setShowAddForm(true)}>
-          <Plus size={17} />Add employee
-        </button>
+        {user?.role === "admin" && (
+          <button ref={addEmployeeButtonRef} type="button" className="primary-button" onClick={() => setShowAddForm(true)}>
+            <Plus size={17} />Add employee
+          </button>
+        )}
       </section>
 
       <section className="toolbar">
@@ -269,37 +181,16 @@ function Home({ favoritesOnly = false }) {
             <option value="asc">Ascending</option>
             <option value="desc">Descending</option>
           </select>
-          <div className="view-toggle" aria-label="Display mode">
+          <button type="button" className="secondary-button filter-toggle" aria-expanded={showFilters} aria-controls="directory-filters" onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={16} aria-hidden="true" /> Filters</button>
+          <div className="view-toggle btn-group" role="group" aria-label="Display mode">
             <button type="button" className={view === "cards" ? "active" : ""} onClick={() => setView("cards")} aria-label="Card view"><Grid2X2 size={17} /></button>
             <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")} aria-label="Table view"><TableProperties size={17} /></button>
           </div>
         </div>
       </section>
 
-      <section className="filter-row">
-        <select name="department" value={filters.department} onChange={handleFilter}>
-          <option value="">All departments</option>
-          {filterOptions("department").map((option) => <option key={option}>{option}</option>)}
-        </select>
-        <select name="location" value={filters.location} onChange={handleFilter}>
-          <option value="">All locations</option>
-          {filterOptions("location").map((option) => <option key={option}>{option}</option>)}
-        </select>
-        <select name="employmentType" value={filters.employmentType} onChange={handleFilter}>
-          <option value="">All employment types</option>
-          {filterOptions("employmentType").map((option) => <option key={option}>{option}</option>)}
-        </select>
-        <select name="status" value={filters.status} onChange={handleFilter}>
-          <option value="">All statuses</option>
-          {filterOptions("status").map((option) => <option key={option}>{option}</option>)}
-        </select>
-        <select name="workMode" value={filters.workMode} onChange={handleFilter}>
-          <option value="">All work modes</option>
-          {filterOptions("workMode").map((option) => <option key={option}>{option}</option>)}
-        </select>
-        <label className="recent-filter"><input type="checkbox" name="recent" checked={filters.recent} onChange={handleFilter} />Hired in last year</label>
-        <button type="button" className="reset-button" onClick={resetAll}>Reset all</button>
-      </section>
+      <DirectoryFilters employees={employees} filters={filters}
+        showFilters={showFilters} onFilterChange={handleFilter} onReset={resetAll} />
 
       <div className="results-summary" aria-live="polite">
         <span>
@@ -342,58 +233,9 @@ function Home({ favoritesOnly = false }) {
         </>
       )}
 
-      {showAddForm && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setShowAddForm(false);
-        }}>
-          <Formik
-            initialValues={employeeValues}
-            validationSchema={employeeSchema}
-            onSubmit={handleAddSubmit}
-          >
-            {({
-              values,
-              errors,
-              touched,
-              handleChange,
-              handleBlur,
-              handleSubmit,
-            }) => (
-              <form
-                ref={addModalRef}
-                className="add-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="add-employee-title"
-                noValidate
-                onSubmit={handleSubmit}>
-                <h2 id="add-employee-title">Add new employee</h2>
-                <div className="form-grid">
-                  {["name", "email", "phone", "jobTitle", "department", "location"].map((field) => (
-                    <label key={field}>
-                      {field === "jobTitle" ? "Job title" : field.charAt(0).toUpperCase() + field.slice(1)}
-                      <input
-                        name={field}
-                        type={field === "email" ? "email" : "text"}
-                        value={values[field]}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        aria-invalid={touched[field] && Boolean(errors[field])}
-                      />
-                      {touched[field] && errors[field] && (
-                        <small className="field-error">{errors[field]}</small>
-                      )}
-                    </label>
-                  ))}
-                </div>
-                <div className="form-actions">
-                  <button type="button" className="secondary-button" onClick={() => setShowAddForm(false)}>Cancel</button>
-                  <button type="submit" className="primary-button">Add employee</button>
-                </div>
-              </form>
-            )}
-          </Formik>
-        </div>
+      {showAddForm && user?.role === "admin" && (
+        <AddEmployeeForm modalRef={addModalRef} onSubmit={handleAddSubmit}
+          onClose={() => setShowAddForm(false)} />
       )}
     </main>
   );

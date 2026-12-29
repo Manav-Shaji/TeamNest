@@ -17,9 +17,11 @@ const employeeSlice = createSlice({
   },
   reducers: {
     employeeAdded(state, action) {
-      const nextId = state.employees.length
-        ? Math.max(...state.employees.map((employee) => employee.id)) + 1
-        : 1;
+      let nextId = 1;
+      if (state.employees.length > 0) {
+        const ids = state.employees.map((employee) => employee.id);
+        nextId = Math.max(...ids) + 1;
+      }
       state.employees.unshift({ ...action.payload, id: nextId });
     },
     employeeUpdated(state, action) {

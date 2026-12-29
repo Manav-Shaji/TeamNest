@@ -1,25 +1,12 @@
 import { useState } from "react";
-import { Formik } from "formik";
-import * as Yup from "yup";
 import { useDispatch, useSelector } from "react-redux";
 import { ArrowLeft, Copy, Heart, Pencil } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { employeeUpdated, employeeDeleted } from "../redux/employeeSlice.js";
 import { employeeFavoriteToggled } from "../redux/userSlice.js";
+import EditEmployeeForm from "../components/EditEmployeeForm.jsx";
 
-const employeeSchema = Yup.object({
-  name: Yup.string().trim().required("This field is required."),
-  email: Yup.string()
-    .email("Enter a valid email address.")
-    .required("This field is required."),
-  phone: Yup.string().trim().required("This field is required."),
-  jobTitle: Yup.string().trim().required("This field is required."),
-  department: Yup.string().trim().required("This field is required."),
-  location: Yup.string().trim().required("This field is required."),
-  employmentType: Yup.string().required("This field is required."),
-  status: Yup.string().required("This field is required."),
-});
 
 function EmployeeProfile() {
   const { id } = useParams();
@@ -44,10 +31,11 @@ function EmployeeProfile() {
   }
 
   const startEditing = () => {
-    setEditing(true);
+    if (user?.role === "admin") setEditing(true);
   };
 
   const saveEmployee = (values) => {
+    if (user?.role !== "admin") return;
     dispatch(
       employeeUpdated({
         ...values,
@@ -76,6 +64,7 @@ function EmployeeProfile() {
   };
 
   const deleteEmployee = () => {
+    if (user?.role !== "admin") return;
     if (!window.confirm(`Delete ${employee.name} from the directory?`)) {
       return;
     }
@@ -104,92 +93,18 @@ function EmployeeProfile() {
             <button type="button" className={`icon-action ${isFavorite ? "selected" : ""}`} aria-pressed={isFavorite} onClick={toggleFavorite}>
               <Heart size={17} fill={isFavorite ? "currentColor" : "none"} />Favorite
             </button>
-            <button type="button" className="icon-action" onClick={startEditing}><Pencil size={17} />Edit profile</button>
-            <button type="button" className="icon-action" onClick={deleteEmployee}>Delete employee</button>
+            {user?.role === "admin" && (
+              <>
+                <button type="button" className="icon-action" onClick={startEditing}><Pencil size={17} />Edit profile</button>
+                <button type="button" className="icon-action" onClick={deleteEmployee}>Delete employee</button>
+              </>
+            )}
           </div>
         </div>
 
-        {editing ? (
-          <Formik
-            key={employee.id}
-            initialValues={employee}
-            validationSchema={employeeSchema}
-            onSubmit={saveEmployee}
-          >
-            {({
-              values,
-              errors,
-              touched,
-              handleChange,
-              handleBlur,
-              handleSubmit,
-            }) => (
-              <form className="edit-form" noValidate onSubmit={handleSubmit}>
-                <h2>Edit employee profile</h2>
-                <div className="form-grid">
-                  {[
-                    ["name", "Name"], ["email", "Email"], ["phone", "Phone"], ["jobTitle", "Job title"],
-                    ["department", "Department"], ["location", "Location"], ["employmentType", "Employment type"], ["status", "Status"],
-                  ].map(([field, label]) => {
-                    let fieldControl;
-
-                    if (field === "employmentType") {
-                      fieldControl = (
-                        <select
-                          name={field}
-                          value={values[field]}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        >
-                          <option>Full Time</option>
-                          <option>Contract</option>
-                          <option>Intern</option>
-                        </select>
-                      );
-                    } else if (field === "status") {
-                      fieldControl = (
-                        <select
-                          name={field}
-                          value={values[field]}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        >
-                          <option>Active</option>
-                          <option>On Leave</option>
-                          <option>Notice Period</option>
-                        </select>
-                      );
-                    } else {
-                      fieldControl = (
-                        <input
-                          name={field}
-                          type={field === "email" ? "email" : "text"}
-                          value={values[field]}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                          aria-invalid={touched[field] && Boolean(errors[field])}
-                        />
-                      );
-                    }
-
-                    return (
-                      <label key={field}>
-                        {label}
-                        {fieldControl}
-                        {touched[field] && errors[field] && (
-                          <small className="field-error">{errors[field]}</small>
-                        )}
-                      </label>
-                    );
-                  })}
-                </div>
-                <div className="form-actions">
-                  <button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button>
-                  <button type="submit" className="primary-button">Save changes</button>
-                </div>
-              </form>
-            )}
-          </Formik>
+        {editing && user?.role === "admin" ? (
+          <EditEmployeeForm employee={employee} onSave={saveEmployee}
+            onCancel={() => setEditing(false)} />
         ) : (
           <div className="profile-details">
             <div className="detail-section">

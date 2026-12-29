@@ -8,6 +8,15 @@ function getUserKey(state) {
   return state.currentUser?.email || "guest";
 }
 
+// Administrators and the account currently signed in cannot be edited here.
+function findEditableAccount(state, email) {
+  const account = state.users.find((user) => user.email === email);
+  if (!account) return null;
+  if (account.email === state.currentUser?.email) return null;
+  if (account.role === "admin") return null;
+  return account;
+}
+
 const userSlice = createSlice({
   name: "user",
   initialState: {
@@ -34,14 +43,8 @@ const userSlice = createSlice({
       if (!USER_ROLES.includes(role)) {
         return;
       }
-      const account = state.users.find((user) => user.email === email);
-      if (
-        !account ||
-        account.email === state.currentUser?.email ||
-        account.role === "admin"
-      ) {
-        return;
-      }
+      const account = findEditableAccount(state, email);
+      if (!account) return;
       account.role = role;
     },
     changeAccountStatus(state, action) {
@@ -49,22 +52,21 @@ const userSlice = createSlice({
       if (!ACCOUNT_STATUSES.includes(status)) {
         return;
       }
-      const account = state.users.find((user) => user.email === email);
-      if (
-        !account ||
-        account.email === state.currentUser?.email ||
-        account.role === "admin"
-      ) {
-        return;
-      }
+      const account = findEditableAccount(state, email);
+      if (!account) return;
       account.status = status;
     },
     employeeFavoriteToggled(state, action) {
       const key = getUserKey(state);
+      const employeeId = action.payload;
       const favorites = state.favoritesByUser[key] || [];
-      state.favoritesByUser[key] = favorites.includes(action.payload)
-        ? favorites.filter((id) => id !== action.payload)
-        : [...favorites, action.payload];
+
+      // A favorite toggle either removes the existing ID or adds it.
+      if (favorites.includes(employeeId)) {
+        state.favoritesByUser[key] = favorites.filter((id) => id !== employeeId);
+      } else {
+        state.favoritesByUser[key] = [...favorites, employeeId];
+      }
     },
   },
   extraReducers(builder) {

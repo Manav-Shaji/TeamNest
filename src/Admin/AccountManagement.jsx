@@ -32,7 +32,7 @@ function AccountManagement() {
         </div>
       </section>
       <section className="table-wrap">
-        <table>
+        <table className="table table-hover align-middle mb-0">
           <thead>
             <tr>
               <th>Name</th>
@@ -49,7 +49,7 @@ function AccountManagement() {
                   <td>{user.name}</td>
                   <td>{user.email}</td>
                   <td>
-                    <select
+                    <select className="form-select"
                       value={user.role}
                       disabled={isCurrentUser || user.role === "admin"}
                       onChange={(event) =>
@@ -64,7 +64,7 @@ function AccountManagement() {
                     </select>
                   </td>
                   <td>
-                    <select
+                    <select className="form-select"
                       value={user.status}
                       disabled={isCurrentUser || user.role === "admin"}
                       onChange={(event) =>

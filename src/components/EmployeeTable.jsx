@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 function EmployeeTable({ employees, favorites, onToggleFavorite }) {
   return (
     <div className="table-wrap">
-      <table>
+      <table className="table table-hover align-middle mb-0">
         <thead>
           <tr>
             <th>Employee</th>
@@ -30,7 +30,7 @@ function EmployeeTable({ employees, favorites, onToggleFavorite }) {
                 <td>{employee.jobTitle}</td>
                 <td>{employee.department}</td>
                 <td>{employee.location}</td>
-                <td><span className="table-status">{employee.status}</span></td>
+                <td><span className={`table-status badge badge-status-${employee.status.toLowerCase().replaceAll(" ", "-")}`}>{employee.status}</span></td>
                 <td>{employee.workMode}</td>
                 <td>
                   <div className="table-actions">

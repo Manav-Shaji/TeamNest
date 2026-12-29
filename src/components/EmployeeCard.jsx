@@ -1,4 +1,4 @@
-import { Heart, MapPin, Mail } from "lucide-react";
+import { ArrowRight, Heart, MapPin, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 
 function Badge({ value, type }) {
@@ -8,9 +8,12 @@ function Badge({ value, type }) {
 
 function EmployeeCard({ employee, isFavorite, onToggleFavorite }) {
   return (
-    <article className="employee-card">
+    <article className="employee-card card">
       <div className="card-top">
-        <img src={employee.image} alt={employee.name} />
+        <div className="employee-card-identity">
+          <img src={employee.image} alt="" loading="lazy" />
+          <div className="employee-card-name"><h2>{employee.name}</h2><p className="job-title">{employee.jobTitle}</p><p className="department-name">{employee.department}</p></div>
+        </div>
         <button
           type="button"
           className={`favorite-button ${isFavorite ? "selected" : ""}`}
@@ -20,11 +23,6 @@ function EmployeeCard({ employee, isFavorite, onToggleFavorite }) {
         </button>
       </div>
       <div className="card-body">
-        <div className="name-row">
-          <h2>{employee.name}</h2>
-        </div>
-        <p className="job-title">{employee.jobTitle}</p>
-        <p className="department-name">{employee.department}</p>
         <div className="badges">
           <Badge value={employee.status} type="status" />
           <Badge value={employee.workMode} type="mode" />
@@ -37,7 +35,7 @@ function EmployeeCard({ employee, isFavorite, onToggleFavorite }) {
         <div className="skill-list">
           {employee.skills.map((skill) => <span key={skill}>{skill}</span>)}
         </div>
-        <Link className="profile-link" to={`/employee/${employee.id}`}>View profile</Link>
+        <Link className="profile-link" to={`/employee/${employee.id}`}>View profile <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </article>
   );

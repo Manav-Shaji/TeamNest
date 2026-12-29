@@ -33,26 +33,26 @@ const savedEmployees = loadFromStorage(EMPLOYEE_STORAGE_KEY, []);
 const employeeIds = [];
 for (const employee of initialEmployees) employeeIds.push(employee.id);
 for (const employee of savedEmployees) employeeIds.push(employee.id);
-const savedFavoritesByUser = savedState.favoritesByUser || {};
-const favoritesByUser = {};
-for (const email in savedFavoritesByUser) {
+// Keep only valid employee IDs and remove duplicates from saved favorites.
+function cleanFavoriteIds(favoriteIds, validEmployeeIds) {
   const uniqueIds = [];
-  for (const id of savedFavoritesByUser[email]) {
-    if (employeeIds.includes(id) && !uniqueIds.includes(id)) {
+  for (const id of favoriteIds) {
+    if (validEmployeeIds.includes(id) && !uniqueIds.includes(id)) {
       uniqueIds.push(id);
     }
   }
-  favoritesByUser[email] = uniqueIds;
+  return uniqueIds;
 }
+
+const savedFavoritesByUser = savedState.favoritesByUser || {};
+const favoritesByUser = {};
+for (const email in savedFavoritesByUser) {
+  favoritesByUser[email] = cleanFavoriteIds(savedFavoritesByUser[email], employeeIds);
+}
+// Older browser data stored guest favorites under a separate key.
 if (!favoritesByUser.guest) {
   const legacyFavorites = loadFromStorage("teamnestFavorites", []);
-  const uniqueFavorites = [];
-  for (const id of legacyFavorites) {
-    if (employeeIds.includes(id) && !uniqueFavorites.includes(id)) {
-      uniqueFavorites.push(id);
-    }
-  }
-  favoritesByUser.guest = uniqueFavorites;
+  favoritesByUser.guest = cleanFavoriteIds(legacyFavorites, employeeIds);
 }
 const initialUserState = {
   users: savedUsers,
@@ -84,8 +84,11 @@ store.subscribe(() => {
     users: state.user.users,
     favoritesByUser: state.user.favoritesByUser,
   }));
-  if (state.user.currentUser) localStorage.setItem(SESSION_STORAGE_KEY, state.user.currentUser.email);
-  else localStorage.removeItem(SESSION_STORAGE_KEY);
+  if (state.user.currentUser) {
+    localStorage.setItem(SESSION_STORAGE_KEY, state.user.currentUser.email);
+  } else {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  }
   localStorage.setItem("teamnestTheme", state.theme.mode);
 
   if (state.theme.mode !== currentTheme) {
