@@ -84,6 +84,8 @@ store.subscribe(() => {
   const state = store.getState();
   if (state.employees !== previousState?.employees) {
     localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(state.employees.employees));
+  }
+  if (state.user !== previousState?.user) {
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
       users: state.user.users,
       favoritesByUser: state.user.favoritesByUser,
