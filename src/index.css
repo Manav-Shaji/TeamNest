@@ -591,3 +591,11 @@ dd { margin:0; color:var(--text-secondary); font-size:12px; }
   .nav-text { display:none; }
   .nav-links .nav-logout { justify-content:center; }
 }
+
+/* Feedback while a page is being downloaded. */
+.route-loading {
+  display: grid;
+  min-height: 45vh;
+  place-items: center;
+  color: inherit;
+}

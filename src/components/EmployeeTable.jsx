@@ -23,7 +23,7 @@ function EmployeeTable({ employees, favorites, onToggleFavorite }) {
               <tr key={employee.id}>
                 <td>
                   <div className="table-person">
-                    <img src={employee.image} alt="" />
+                    <img src={employee.image} alt=""  loading="lazy" decoding="async" />
                     <div><strong>{employee.name}</strong><span>{employee.email}</span></div>
                   </div>
                 </td>

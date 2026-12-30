@@ -1,5 +1,5 @@
 // The add and edit forms use the same label, input and error layout.
-function EmployeeFormField({ name, label, options, form }) {
+function EmployeeFormField({ name, label, options, form, autoFocus = false }) {
   const { values, errors, touched, handleChange, handleBlur } = form;
   const hasError = touched[name] && Boolean(errors[name]);
 
@@ -13,6 +13,7 @@ function EmployeeFormField({ name, label, options, form }) {
       ) : (
         <input
           name={name}
+          autoFocus={autoFocus}
           type={name === "email" ? "email" : "text"}
           value={values[name]}
           onChange={handleChange}

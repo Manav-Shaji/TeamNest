@@ -11,7 +11,7 @@ function EmployeeCard({ employee, isFavorite, onToggleFavorite }) {
     <article className="employee-card card">
       <div className="card-top">
         <div className="employee-card-identity">
-          <img src={employee.image} alt="" loading="lazy" />
+          <img src={employee.image} alt="" loading="lazy" decoding="async" />
           <div className="employee-card-name"><h2>{employee.name}</h2><p className="job-title">{employee.jobTitle}</p><p className="department-name">{employee.department}</p></div>
         </div>
         <button

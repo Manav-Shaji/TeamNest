@@ -3,11 +3,14 @@ import { Link } from "react-router-dom";
 import { ShieldCheck, Users, UserRoundCheck } from "lucide-react";
 import Dashboard from "../components/Dashboard";
 
+
+const EMPTY_LIST = [];
+
 function AdminDashboard() {
   const employees = useSelector((state) => state.employees.employees);
   const users = useSelector((state) => state.user.users);
   const user = useSelector((state) => state.user.currentUser);
-  const favorites = useSelector((state) => state.user.favoritesByUser[user?.email] || []);
+  const favorites = useSelector((state) => state.user.favoritesByUser[user?.email] || EMPTY_LIST);
 
   const cards = [
     { label: "Accounts", value: users.length, icon: Users },

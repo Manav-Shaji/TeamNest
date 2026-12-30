@@ -48,7 +48,7 @@ function AddEmployeeForm({ modalRef, onSubmit, onClose }) {
             <h2 id="add-employee-title">Add new employee</h2>
             <div className="form-grid">
               {fields.map(([name, label]) => (
-                <EmployeeFormField key={name} name={name} label={label} form={form} />
+                <EmployeeFormField key={name} name={name} label={label} form={form} autoFocus={name === "name"} />
               ))}
             </div>
             <div className="form-actions">

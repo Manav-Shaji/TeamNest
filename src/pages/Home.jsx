@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { BookOpenCheck, Grid2X2, Plus, Search, SlidersHorizontal, TableProperties, Users, X } from "lucide-react";
 import Dashboard from "../components/Dashboard";
 import EmployeeCard from "../components/EmployeeCard";
 import EmployeeTable from "../components/EmployeeTable";
-import AddEmployeeForm from "../components/AddEmployeeForm.jsx";
 import DirectoryFilters from "../components/DirectoryFilters.jsx";
 import { filterEmployees, sortEmployees } from "../utils/employeeDirectory.js";
 import { employeeAdded } from "../redux/employeeSlice.js";
 import { employeeFavoriteToggled } from "../redux/userSlice.js";
+
+
+// Only administrators opening the add form need Formik and Yup on the home page.
+const AddEmployeeForm = lazy(() => import("../components/AddEmployeeForm.jsx"));
+const EMPTY_LIST = [];
 
 const emptyFilters = {
   department: "",
@@ -27,7 +31,7 @@ function Home({ favoritesOnly = false }) {
   const user = useSelector((state) => state.user.currentUser);
   const favoritesKey = user?.email || "guest";
   const favorites = useSelector(
-    (state) => state.user.favoritesByUser[favoritesKey] || [],
+    (state) => state.user.favoritesByUser[favoritesKey] || EMPTY_LIST,
   );
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
@@ -234,8 +238,10 @@ function Home({ favoritesOnly = false }) {
       )}
 
       {showAddForm && user?.role === "admin" && (
-        <AddEmployeeForm modalRef={addModalRef} onSubmit={handleAddSubmit}
-          onClose={() => setShowAddForm(false)} />
+        <Suspense fallback={<div className="modal-backdrop"><div className="add-modal card" role="status">Loading form...</div></div>}>
+          <AddEmployeeForm modalRef={addModalRef} onSubmit={handleAddSubmit}
+            onClose={() => setShowAddForm(false)} />
+        </Suspense>
       )}
     </main>
   );

@@ -77,19 +77,27 @@ function updateDocumentTheme(theme) {
   if (themeMeta) themeMeta.setAttribute("content", theme === "dark" ? "#111827" : "#2563eb");
 }
 updateDocumentTheme(currentTheme);
+// Save only the data that changed after an action.
+let previousState = null;
+
 store.subscribe(() => {
   const state = store.getState();
-  localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(state.employees.employees));
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
-    users: state.user.users,
-    favoritesByUser: state.user.favoritesByUser,
-  }));
-  if (state.user.currentUser) {
-    localStorage.setItem(SESSION_STORAGE_KEY, state.user.currentUser.email);
-  } else {
-    localStorage.removeItem(SESSION_STORAGE_KEY);
+  if (state.employees !== previousState?.employees) {
+    localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(state.employees.employees));
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
+      users: state.user.users,
+      favoritesByUser: state.user.favoritesByUser,
+    }));
+    if (state.user.currentUser) {
+      localStorage.setItem(SESSION_STORAGE_KEY, state.user.currentUser.email);
+    } else {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    }
   }
-  localStorage.setItem("teamnestTheme", state.theme.mode);
+  if (state.theme !== previousState?.theme) {
+    localStorage.setItem("teamnestTheme", state.theme.mode);
+  }
+  previousState = state;
 
   if (state.theme.mode !== currentTheme) {
     currentTheme = state.theme.mode;

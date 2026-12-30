@@ -2,10 +2,13 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { Heart, BriefcaseBusiness, UserRound } from "lucide-react";
 
+
+const EMPTY_LIST = [];
+
 function MyDashboard() {
   const user = useSelector((state) => state.user.currentUser);
   const employees = useSelector((state) => state.employees.employees);
-  const favorites = useSelector((state) => state.user.favoritesByUser[user?.email] || []);
+  const favorites = useSelector((state) => state.user.favoritesByUser[user?.email] || EMPTY_LIST);
   const employee = employees.find((record) => record.email.toLowerCase() === user?.email?.toLowerCase());
   const savedEmployees = employees.filter((record) => favorites.includes(record.id));
 

@@ -8,6 +8,9 @@ import { employeeFavoriteToggled } from "../redux/userSlice.js";
 import EditEmployeeForm from "../components/EditEmployeeForm.jsx";
 
 
+
+const EMPTY_LIST = [];
+
 function EmployeeProfile() {
   const { id } = useParams();
   const dispatch = useDispatch();
@@ -16,7 +19,7 @@ function EmployeeProfile() {
   const user = useSelector((state) => state.user.currentUser);
   const favoritesKey = user?.email || "guest";
   const favorites = useSelector(
-    (state) => state.user.favoritesByUser[favoritesKey] || [],
+    (state) => state.user.favoritesByUser[favoritesKey] || EMPTY_LIST,
   );
   const employee = employees.find((employeeRecord) => employeeRecord.id === Number(id));
   const [editing, setEditing] = useState(false);
@@ -78,7 +81,7 @@ function EmployeeProfile() {
       <Link to="/" className="back-link"><ArrowLeft size={17} />Back to directory</Link>
       <section className="profile-card">
         <div className="profile-hero">
-          <img src={employee.image} alt={employee.name} />
+          <img src={employee.image} alt={employee.name} decoding="async" />
           <div>
             <p className="profile-eyebrow">{employee.department}</p>
             <h1>{employee.name}</h1>
